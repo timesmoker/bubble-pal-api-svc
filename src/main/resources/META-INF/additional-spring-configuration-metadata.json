@@ -1,0 +1,9 @@
+{
+  "properties": [
+    {
+      "name": "service.bubble-pal-engine.base-url",
+      "type": "java.lang.String",
+      "description": "bubble-pal-engine internal HTTP 베이스 URL. env: SERVICE_BUBBLE_PAL_ENGINE_BASE_URL."
+    }
+  ]
+}
