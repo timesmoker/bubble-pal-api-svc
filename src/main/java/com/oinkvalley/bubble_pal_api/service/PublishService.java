@@ -114,9 +114,6 @@ public class PublishService {
 		if (!publish) {
 			return PublishResult.skipped("publish=false");
 		}
-		if (!boardClient.isConfigured()) {
-			return PublishResult.skipped("SERVICE_BOARD_BASE_URL is not configured");
-		}
 
 		Character character = characterService.requireById(characterId);
 		BubbleProperties.Publish publishConfig = bubble.publishOrDefault();

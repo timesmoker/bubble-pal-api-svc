@@ -1,56 +1,68 @@
 package com.oinkvalley.bubble_pal_api.client;
 
-import com.oinkvalley.bubble_pal_api.config.ServiceProperties;
+import com.google.protobuf.InvalidProtocolBufferException;
+import com.google.protobuf.Struct;
+import com.google.protobuf.util.JsonFormat;
+import com.oinkvalley.board.v1.BoardInternalServiceGrpc;
+import com.oinkvalley.board.v1.CreatePostRequest;
+import com.oinkvalley.board.v1.CreatePostResponse;
 import com.oinkvalley.bubble_pal_api.dto.board.BoardInternalPostRequest;
 import com.oinkvalley.bubble_pal_api.dto.board.BoardInternalPostResponse;
-import org.springframework.http.MediaType;
+import io.grpc.StatusRuntimeException;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
+import tools.jackson.databind.json.JsonMapper;
 
-/**
- * internal 게시글 생성 — {@code POST /internal/posts}.
- *
- * <p>{@code service.board.base-url} 미설정 시 {@link #isConfigured()} false.
- */
+/** board CreatePost gRPC — 기존 {@code POST /internal/posts} 대체. */
 @Component
+@RequiredArgsConstructor
 public class BoardClient {
 
-	private final RestClient boardRestClient;
-	private final ServiceProperties services;
+	private static final JsonMapper JSON = JsonMapper.shared();
 
-	public BoardClient(RestClient boardRestClient, ServiceProperties services) {
-		this.boardRestClient = boardRestClient;
-		this.services = services;
-	}
-
-	public boolean isConfigured() {
-		return services.boardOrEmpty().isConfigured();
-	}
+	private final BoardInternalServiceGrpc.BoardInternalServiceBlockingStub boardStub;
 
 	public BoardInternalPostResponse createPost(BoardInternalPostRequest request) {
-		if (!isConfigured()) {
-			throw new BoardClientException("Board service base URL is not configured");
-		}
 		try {
-			BoardInternalPostResponse response = boardRestClient
-					.post()
-					.uri(services.boardOrEmpty().internalPostUri())
-					.contentType(MediaType.APPLICATION_JSON)
-					.body(request)
-					.retrieve()
-					.onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (req, res) -> {
-						throw new BoardClientException("Board HTTP " + res.getStatusCode().value());
-					})
-					.body(BoardInternalPostResponse.class);
-			if (response == null || response.postId() == null || response.postId() <= 0) {
+			CreatePostResponse response = boardStub.createPost(toProto(request));
+			if (response.getPostId() <= 0) {
 				throw new BoardClientException("Board returned no postId");
 			}
-			return response;
+			return new BoardInternalPostResponse(response.getPostId());
 		} catch (BoardClientException e) {
 			throw e;
-		} catch (RestClientException e) {
+		} catch (StatusRuntimeException e) {
+			throw new BoardClientException("Board gRPC " + e.getStatus().getCode() + ": " + e.getStatus().getDescription(), e);
+		} catch (Exception e) {
 			throw new BoardClientException("Board request failed: " + e.getMessage(), e);
 		}
+	}
+
+	private static CreatePostRequest toProto(BoardInternalPostRequest request)
+			throws InvalidProtocolBufferException {
+		CreatePostRequest.Builder b = CreatePostRequest.newBuilder()
+				.setBoardId(request.boardId())
+				.setAuthorUserId(request.authorUserId())
+				.setTitle(nullToEmpty(request.title()))
+				.setText(nullToEmpty(request.text()));
+		if (request.sourceUrl() != null && !request.sourceUrl().isBlank()) {
+			b.setSourceUrl(request.sourceUrl());
+		}
+		if (request.characterId() != null && !request.characterId().isBlank()) {
+			b.setCharacterId(request.characterId());
+		}
+		if (request.authorType() != null && !request.authorType().isBlank()) {
+			b.setAuthorType(request.authorType());
+		}
+		if (request.metadata() != null) {
+			Struct.Builder struct = Struct.newBuilder();
+			JsonFormat.parser().merge(JSON.writeValueAsString(request.metadata()), struct);
+			b.setMetadata(struct);
+		}
+		return b.build();
+	}
+
+	private static String nullToEmpty(String value) {
+		return value == null ? "" : value;
 	}
 }

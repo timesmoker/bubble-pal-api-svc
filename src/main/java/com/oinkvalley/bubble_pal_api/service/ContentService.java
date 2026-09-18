@@ -13,7 +13,7 @@ import com.oinkvalley.bubble_pal_api.dto.engine.PostEngineRequest;
 import com.oinkvalley.bubble_pal_api.dto.fetch.FetchResponse;
 import org.springframework.stereotype.Service;
 
-/** POST /post — 캐릭터 조회, 재료 수집, 생성 HTTP 호출. */
+/** POST /bubble-pal/generations — 캐릭터 조회, 재료 수집, engine HTTP 호출. */
 @Service
 public class ContentService {
 

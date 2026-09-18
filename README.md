@@ -8,7 +8,7 @@ Spring Boot **캐릭터·게시글 생성 API** (공개 + internal). Mongo `char
 
 | 환경 변수 (예) | 설명 |
 | --- | --- |
-| `SPRING_DATA_MONGODB_URI` | Mongo (characters) |
+| `SPRING_MONGODB_URI` / `SPRING_MONGODB_DATABASE` | Mongo (characters) |
 | `SERVICE_CONTENT_FETCHER_BASE_URL` | content-fetcher |
 | `SERVICE_BUBBLE_PAL_ENGINE_BASE_URL` | engine |
 | `SERVICE_BOARD_BASE_URL` | board internal 게시 |
@@ -24,15 +24,15 @@ Spring Boot **캐릭터·게시글 생성 API** (공개 + internal). Mongo `char
 | 메서드 | 경로 | 비고 |
 | --- | --- | --- |
 | GET | `/health` | Mongo ping 포함 |
-| GET | `/characters`, `/characters/{id}`, `/characters/{id}/engine-payload` | |
-| POST | `/post` | 아래 모드 |
+| GET | `/characters`, `/characters/{id}`, `/characters/{id}/engine-payload` | 클러스터 내부 전용 |
+| POST | `/bubble-pal/generations` | AI 글 생성 MVP — 클러스터 내부 전용 |
 | POST | `/internal/cron/daily-post` | 일 1회 Cron |
 | POST | `/internal/cron/daily-post/force` | 테스트 (characterId, boardId, authorUserId) |
 | POST | `/internal/post-from-link` | `sourceUrl` + 선택 publish |
 
-`/internal/**` — ingress 비노출.
+**Ingress 비노출** — Cron·board 연동은 `http://bubble-pal-api-svc:8080` (ClusterIP). engine 과 동일하게 외부 API 게이트웨이에 올리지 않는다.
 
-### POST `/post`
+### POST `/bubble-pal/generations`
 
 | 모드 | body (요지) |
 | --- | --- |

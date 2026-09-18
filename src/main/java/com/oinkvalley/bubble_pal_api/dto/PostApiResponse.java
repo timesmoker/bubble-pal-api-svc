@@ -7,7 +7,7 @@ import com.oinkvalley.bubble_pal_api.dto.engine.PipelineMeta;
 import com.oinkvalley.bubble_pal_api.dto.fetch.FetchResponse;
 
 /**
- * POST /post — 파이프라인 단계별 결과.
+ * POST /bubble-pal/generations — 파이프라인 단계별 결과.
  *
  * <ul>
  *   <li>{@code content} — 재료(source·reference·notes)
